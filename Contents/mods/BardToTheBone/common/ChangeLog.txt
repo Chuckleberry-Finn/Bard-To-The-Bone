@@ -209,3 +209,14 @@ Snare Drums:
 [ 11/24/26 ]
 - TWEAK: More Songs button goes to the Bard to the Bone converter tool instead of the github.
 [ ------ ]
+
+[ 12/12/26 ]
+- FIX: Music's effect on boredom and unhappiness no longer depends on frame rate.
+  - An in-game hour of playing lowers unhappiness by 10 and boredom by 25 (and panic by 30 on the snare drum).
+  - Several players playing at once no longer stack.
+- NEW: Sandbox option Mood Multiplier to adjust or turn off music's effect on mood.
+
+- TWEAK: Songs, favourites and settings now use the new mod storage API when the game provides it.
+  - Your songs are copied once from Zomboid/Lua/ to Zomboid/mod_storage/bardtothebone/, the old files are left in place as a backup.
+  - Songs added to Zomboid/Lua/BardToTheBoneSongLibrary/ are still picked up.
+[ ------ ]

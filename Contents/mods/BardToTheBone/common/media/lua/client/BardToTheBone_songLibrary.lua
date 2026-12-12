@@ -75,7 +75,7 @@ end
 
 
 function songLibrary.writeFile(fileName, content)
-    local writer = getFileWriter(songLibrary.getCachePath(fileName), true, false)
+    local writer = settings.openWriter(songLibrary.getCachePath(fileName))
     if not writer then return false end
     writer:write(content)
     writer:close()
@@ -127,7 +127,7 @@ end
 function songLibrary.loadFavourites()
     if songLibrary.favourites then return songLibrary.favourites end
     local favourites = {}
-    local reader = getFileReader(songLibrary.favouritesFile, false)
+    local reader = settings.openReader(songLibrary.favouritesFile)
     if reader then
         local line = reader:readLine()
         while line ~= nil do
@@ -143,7 +143,7 @@ end
 
 
 function songLibrary.saveFavourites()
-    local writer = getFileWriter(songLibrary.favouritesFile, true, false)
+    local writer = settings.openWriter(songLibrary.favouritesFile)
     if not writer then return end
     local keys = {}
     for key, _ in pairs(songLibrary.loadFavourites()) do table.insert(keys, key) end
@@ -207,7 +207,7 @@ function songLibrary.importOldSongs()
     if settings.get("importedSongsFile") then return end
     songLibrary.collectLocalSongs()
 
-    local content = songLibrary.readLines(getFileReader(songLibrary.oldSongsFile, false))
+    local content = songLibrary.readLines(settings.openReader(songLibrary.oldSongsFile))
     local blocks = (content and content:match("%S")) and songLibrary.splitSongs(content) or defaultSongs
 
     for _,block in ipairs(blocks) do
@@ -219,8 +219,42 @@ function songLibrary.importOldSongs()
 end
 
 
+songLibrary.migrationMarker = "BardToTheBone_Migrated.txt"
+
+function songLibrary.copyToStorage(path)
+    local content = songLibrary.readLines(settings.openReader(path))
+    if not content then return end
+    local writer = settings.openWriter(path)
+    if not writer then return end
+    writer:write(content)
+    writer:close()
+end
+
+
+function songLibrary.migrateStorage()
+    if not getModStorage or getModStorage():exists(songLibrary.migrationMarker) then return end
+
+    local files = settings.listFiles(songLibrary.cacheDirectory)
+    if files then
+        for i=0, files:size()-1 do
+            local fileName = files:get(i)
+            if songLibrary.isSongFile(fileName) then
+                songLibrary.copyToStorage(songLibrary.getCachePath(fileName))
+            end
+        end
+    end
+
+    songLibrary.copyToStorage(songLibrary.oldSongsFile)
+    songLibrary.copyToStorage(songLibrary.favouritesFile)
+    songLibrary.copyToStorage(settings.fileName)
+
+    local writer = settings.openWriter(songLibrary.migrationMarker)
+    if writer then writer:close() end
+end
+
+
 function songLibrary.ensureCacheDirectory()
-    local files = listFilesInZomboidLuaDirectory(songLibrary.cacheDirectory)
+    local files = settings.listFiles(songLibrary.cacheDirectory)
     if files and files:size() > 0 then return end
 
     songLibrary.writeFile(songLibrary.placeholder, "")
@@ -326,14 +360,14 @@ function songLibrary.collectLocalSongs()
     songLibrary.localFiles = {}
     songLibrary.blankFiles = {}
 
-    local files = listFilesInZomboidLuaDirectory(songLibrary.cacheDirectory)
+    local files = settings.listFiles(songLibrary.cacheDirectory)
     if not files then return localSongs, abcSongs end
 
     for i=0, files:size()-1 do
         local fileName = files:get(i)
         if songLibrary.isSongFile(fileName) then
             if songLibrary.getExtension(fileName) == "txt" then
-                local content = songLibrary.readLines(getFileReader(songLibrary.getCachePath(fileName), false)) or ""
+                local content = songLibrary.readLines(settings.openReader(songLibrary.getCachePath(fileName))) or ""
                 if content:match("%S") then
                     songLibrary.localFiles[fileName] = true
                     local song = { fileName = fileName, source = "local", content = content }
@@ -361,6 +395,7 @@ end
 
 
 function songLibrary.fetchSongs()
+    songLibrary.migrateStorage()
     songLibrary.importOldSongs()
     songLibrary.ensureCacheDirectory()
 
@@ -389,7 +424,7 @@ function songLibrary.readSong(song)
     if song.source == "mod" then
         content = songLibrary.readLines(getModFileReader(songLibrary.modID, songLibrary.modDirectory.."/"..song.fileName, false))
     else
-        content = songLibrary.readLines(getFileReader(songLibrary.getCachePath(song.fileName), false))
+        content = songLibrary.readLines(settings.openReader(songLibrary.getCachePath(song.fileName)))
     end
     content = content or ""
 

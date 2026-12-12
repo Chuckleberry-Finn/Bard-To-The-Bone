@@ -26,6 +26,16 @@ option BardToTheBone.XpMultiplier
 	translation = BardToTheBone_XpMultiplier,
 }
 
+option BardToTheBone.MoodMultiplier
+{
+	type = double,
+	min = 0.0,
+	max = 10.0,
+	default = 1.0,
+	page = BardToTheBone,
+	translation = BardToTheBone_MoodMultiplier,
+}
+
 option MultiplierConfig.BardStrings
 {
 	type = double,

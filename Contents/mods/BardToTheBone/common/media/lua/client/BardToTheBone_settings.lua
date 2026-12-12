@@ -13,11 +13,29 @@ settings.values = {
 settings.loaded = false
 
 
+function settings.openReader(path)
+    if getModStorage then return getModStorage():reader(path) end
+    return getFileReader(path, false)
+end
+
+
+function settings.openWriter(path)
+    if getModStorage then return getModStorage():writer(path) end
+    return getFileWriter(path, true, false)
+end
+
+
+function settings.listFiles(directory)
+    if getModStorage then return getModStorage():list(directory) end
+    return listFilesInZomboidLuaDirectory(directory)
+end
+
+
 function settings.load()
     if settings.loaded then return end
     settings.loaded = true
 
-    local reader = getFileReader(settings.fileName, false)
+    local reader = settings.openReader(settings.fileName)
     if not reader then return end
 
     local line = reader:readLine()
@@ -40,7 +58,7 @@ end
 
 
 function settings.save()
-    local writer = getFileWriter(settings.fileName, true, false)
+    local writer = settings.openWriter(settings.fileName)
     if not writer then return end
 
     local keys = {}

@@ -6,57 +6,83 @@ bardNetworkHandler.maxXpWindowMs = 10000
 bardNetworkHandler.xpTimes = {}
 bardNetworkHandler.familyPerks = { Strings = "BardStrings", Keys = "BardKeys", Winds = "BardWinds", Percussion = "BardPercussion" }
 
+bardNetworkHandler.moodRange = 30
+bardNetworkHandler.moodPerHour = { boredom = 25, unhappiness = 10, panic = 30 }
+bardNetworkHandler.maxMoodHours = 0.1
+bardNetworkHandler.listenerSource = {}
+
+function bardNetworkHandler.getMoodMultiplier()
+    local vars = SandboxVars.BardToTheBone
+    return (vars and vars.MoodMultiplier) or 1
+end
+
 ---@param player IsoPlayer|IsoGameCharacter
-function bardNetworkHandler.sendUpdate(player, calming)
+function bardNetworkHandler.sendUpdate(player, calming, hours)
     if not player then return end
 
     local sq = player:getSquare()
     if not sq then return end
     local x, y, z = sq:getX(), sq:getY(), sq:getZ()
 
-    local dataToSend = { x, y, z, calming and true or nil }
+    local dataToSend = { x, y, z, hours or 0, calming and true or nil }
 
     if isClient() then
         sendClientCommand(player, "BardToTheBone", "update", dataToSend)
     else
-        bardNetworkHandler.receiveUpdate(dataToSend)
+        bardNetworkHandler.receiveUpdate(dataToSend, player)
     end
+end
+
+
+function bardNetworkHandler.lowerStat(stats, stat, amount)
+    if amount <= 0 then return end
+    stats:set(stat, math.max(0, stats:get(stat) - amount))
 end
 
 
 ---@param listener IsoPlayer|IsoGameCharacter
-function bardNetworkHandler.applyToListener(listener, x, y, z, calming)
+function bardNetworkHandler.applyToListener(listener, performer, x, y, z, calming, hours)
     if not listener then return end
 
     local lx, ly, lz = listener:getX(), listener:getY(), listener:getZ()
     local dist = IsoUtils.DistanceTo(x, y, z, lx, ly, lz)
+    if dist > bardNetworkHandler.moodRange then return end
 
-    if dist <= 30 then
-        --listener:getStats():setAnger(listener:getStats():getAnger()+0.1)
-        local stats = listener:getStats()
-        stats:set(CharacterStat.BOREDOM, stats:get(CharacterStat.BOREDOM) - 0.5 )
-        stats:set(CharacterStat.UNHAPPINESS, stats:get(CharacterStat.UNHAPPINESS) - 0.5 )
-        if calming then
-            stats:set(CharacterStat.PANIC, stats:get(CharacterStat.PANIC) - 0.5 )
-        end
+    local key = listener:getUsername()
+    local now = getGameTime():getWorldAgeHours()
+    local source = bardNetworkHandler.listenerSource[key]
+    if source and source.from ~= performer and (now - source.at) < bardNetworkHandler.maxMoodHours then return end
+    bardNetworkHandler.listenerSource[key] = { from = performer, at = now }
+
+    local scale = math.min(hours or 0, bardNetworkHandler.maxMoodHours) * bardNetworkHandler.getMoodMultiplier()
+    if scale <= 0 then return end
+
+    --listener:getStats():setAnger(listener:getStats():getAnger()+0.1)
+    local rates = bardNetworkHandler.moodPerHour
+    local stats = listener:getStats()
+    bardNetworkHandler.lowerStat(stats, CharacterStat.BOREDOM, rates.boredom * scale)
+    bardNetworkHandler.lowerStat(stats, CharacterStat.UNHAPPINESS, rates.unhappiness * scale)
+    if calming then
+        bardNetworkHandler.lowerStat(stats, CharacterStat.PANIC, rates.panic * scale)
     end
 end
 
 
-function bardNetworkHandler.receiveUpdate(data)--x, y, z
+function bardNetworkHandler.receiveUpdate(data, performer)--x, y, z, hours, calming
 
-    local x, y, z, calming = data[1], data[2], data[3], data[4]
+    local x, y, z, hours, calming = data[1], data[2], data[3], data[4], data[5]
+    local name = performer and performer:getUsername() or ""
 
     if isServer() then
         local players = getOnlinePlayers()
         for i=0, players:size()-1 do
-            bardNetworkHandler.applyToListener(players:get(i), x, y, z, calming)
+            bardNetworkHandler.applyToListener(players:get(i), name, x, y, z, calming, hours)
         end
         return
     end
 
     for i=0, getNumActivePlayers()-1 do
-        bardNetworkHandler.applyToListener(getSpecificPlayer(i), x, y, z, calming)
+        bardNetworkHandler.applyToListener(getSpecificPlayer(i), name, x, y, z, calming, hours)
     end
 end
 

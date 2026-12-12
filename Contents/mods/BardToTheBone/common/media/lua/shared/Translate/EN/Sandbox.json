@@ -5,5 +5,7 @@
     "Sandbox_BardToTheBone_EnableSkills": "Performance Skills",
     "Sandbox_BardToTheBone_EnableSkills_tooltip": "Strings, Keys, Winds and Percussion. When off, playing earns no XP, everyone plays without mistakes, and the skills and song difficulty are hidden.",
     "Sandbox_BardToTheBone_XpMultiplier": "XP Multiplier",
-    "Sandbox_BardToTheBone_XpMultiplier_tooltip": "Multiplies XP for Strings, Keys, Winds and Percussion. Stacks with the game's XP multiplier."
+    "Sandbox_BardToTheBone_XpMultiplier_tooltip": "Multiplies XP for Strings, Keys, Winds and Percussion. Stacks with the game's XP multiplier.",
+    "Sandbox_BardToTheBone_MoodMultiplier": "Mood Multiplier",
+    "Sandbox_BardToTheBone_MoodMultiplier_tooltip": "How strongly music lowers boredom and unhappiness (and panic, for the snare drum) for everyone within 30 tiles. At 1, an in-game hour of music lowers boredom by 25, unhappiness by 10 and panic by 30. 0 turns it off."
 }

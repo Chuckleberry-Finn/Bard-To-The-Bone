@@ -142,7 +142,10 @@ function BardToTheBonePlayMusic:update()
     self.ticks = self.ticks+1
     if self.ticks > 10 then
         self.ticks = 0
-        netWorkHandler.sendUpdate(self.character, self.calmsPanic)
+        local now = getGameTime():getWorldAgeHours()
+        local hours = self.moodHours and math.max(0, now - self.moodHours) or 0
+        self.moodHours = now
+        netWorkHandler.sendUpdate(self.character, self.calmsPanic, hours)
     end
 end
 
